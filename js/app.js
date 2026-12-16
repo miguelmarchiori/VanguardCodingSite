@@ -278,8 +278,12 @@ function askDeleteAccount() {
   $('#delYes').onclick = async () => {
     $('#delYes').disabled = true;
     $('#delYes').textContent = 'Apagando...';
-    await Cloud.deleteAccount();
-    closeModal();
+    const deleted = await Cloud.deleteAccount();
+    if (deleted) closeModal();
+    else {
+      $('#delYes').disabled = false;
+      $('#delYes').textContent = 'Tentar novamente';
+    }
   };
 }
 
