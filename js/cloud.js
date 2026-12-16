@@ -142,23 +142,30 @@ const Cloud = {
     }
   },
 
-  /* apaga o progresso, o cartão do ranking e o login da pessoa */
+  /* Apaga todos os documentos semanais, o perfil público, o progresso e a conta Google. */
   async deleteAccount() {
     if (!this.user || !this.enabled) return false;
     clearTimeout(this._timer);
     this.deleting = true;
     const F = this.F, A = this.A, user = this.user, uid = user.uid;
     try {
+      const weekly = await F.getDocs(F.query(
+        F.collectionGroup(this.db, 'jogadores'),
+        F.where(F.documentId(), '==', uid)
+      ));
+      for (let i = 0; i < weekly.docs.length; i += 450) {
+        const batch = F.writeBatch(this.db);
+        weekly.docs.slice(i, i + 450).forEach((doc) => batch.delete(doc.ref));
+        await batch.commit();
+      }
       await F.deleteDoc(F.doc(this.db, 'players', uid));
       await F.deleteDoc(F.doc(this.db, 'progress', uid));
-      await F.deleteDoc(F.doc(this.db, 'semanas', isoWeek(), 'jogadores', uid)).catch(() => null);
     } catch (e) {
       console.warn('[VanCode] erro ao apagar dados:', e);
       this.deleting = false;
-      toast('Não consegui apagar seus dados agora. Tente de novo.', 'err');
+      toast('Não consegui apagar todos os dados da nuvem. Confira as regras do Firestore e tente novamente.', 'err');
       return false;
     }
-    this.deleted = true;
     try {
       try { await A.deleteUser(user); }
       catch (e) {
@@ -167,10 +174,12 @@ const Cloud = {
         await A.deleteUser(user);
       }
     } catch (e) {
-      console.warn('[VanCode] login não foi apagado:', e);
-      toast('Seus dados foram apagados. Para remover também o login, entre de novo e repita.', 'err');
-      await A.signOut(this.auth);
+      console.warn('[VanCode] dados apagados, mas o login não foi removido:', e);
+      this.deleting = false;
+      toast('Os dados da VanCode foram apagados, mas o login Google ainda existe. Entre novamente e repita a exclusão para removê-lo.', 'err');
+      return false;
     }
+    this.deleted = true;
     this.deleting = false;
     return true;
   },
