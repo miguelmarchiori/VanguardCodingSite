@@ -4,7 +4,7 @@
 
 The legal-security-review branch now queries the Firestore collection group named jogadores and deletes every matching weekly ranking document in batches, then deletes players and progress, before deleting the Firebase Authentication user. If Auth requires recent login, the user is asked to reauthenticate and repeat the operation if necessary.
 
-The collection-group query depends on the Firestore rules allowing reads of weekly ranking documents. The current rules allow public reads for that ranking and owner-only deletes. Publish firestore.rules in Firebase Console (Firestore Database → Rules) or deploy it through the project's Firebase CLI workflow before relying on the change.
+The collection-group scan reads the weekly ranking documents (currently public by rule) and filters by document ID because legacy records do not contain a uid field. This is correct for the current data model but reads the full weekly ranking history; if the dataset grows substantially, migrate to a trusted server-side deletion function or maintain a per-user week index. The current rules allow public reads and owner-only deletes. Publish firestore.rules in Firebase Console (Firestore Database → Rules) or deploy it through the project's Firebase CLI workflow before relying on the change.
 
 ## Ranking integrity
 
