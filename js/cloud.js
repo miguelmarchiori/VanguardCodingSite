@@ -149,10 +149,10 @@ const Cloud = {
     this.deleting = true;
     const F = this.F, A = this.A, user = this.user, uid = user.uid;
     try {
-      const weekly = await F.getDocs(F.query(
-        F.collectionGroup(this.db, 'jogadores'),
-        F.where(F.documentId(), '==', uid)
-      ));
+      // Os documentos semanais antigos não guardam uid como campo; filtramos pelo ID do documento.
+      // A coleção de ranking semanal já é pública pelas regras atuais do Firestore.
+      const allWeekly = await F.getDocs(F.collectionGroup(this.db, 'jogadores'));
+      const weekly = { docs: allWeekly.docs.filter((doc) => doc.id === uid) };
       for (let i = 0; i < weekly.docs.length; i += 450) {
         const batch = F.writeBatch(this.db);
         weekly.docs.slice(i, i + 450).forEach((doc) => batch.delete(doc.ref));
