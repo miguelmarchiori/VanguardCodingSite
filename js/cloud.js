@@ -166,6 +166,7 @@ const Cloud = {
       toast('Não consegui apagar todos os dados da nuvem. Confira as regras do Firestore e tente novamente.', 'err');
       return false;
     }
+    this.deleted = true;
     try {
       try { await A.deleteUser(user); }
       catch (e) {
@@ -174,12 +175,12 @@ const Cloud = {
         await A.deleteUser(user);
       }
     } catch (e) {
+      this.deleted = false;
       console.warn('[VanCode] dados apagados, mas o login não foi removido:', e);
       this.deleting = false;
       toast('Os dados da VanCode foram apagados, mas o login Google ainda existe. Entre novamente e repita a exclusão para removê-lo.', 'err');
       return false;
     }
-    this.deleted = true;
     this.deleting = false;
     return true;
   },
